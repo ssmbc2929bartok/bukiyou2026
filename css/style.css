@@ -1288,6 +1288,50 @@ h1[tabindex="-1"]:focus {
   font-weight: 800;
 }
 
+/* ?debug&result：結果画面を えらんで 見る */
+.debug-result-form {
+  display: grid;
+  gap: 10px;
+}
+
+.debug-result-field {
+  display: grid;
+  gap: 4px;
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.debug-result-field select {
+  width: 100%;
+  padding: 10px 8px;
+  border: 2px solid #cfe3f5;
+  border-radius: 10px;
+  background: #fff;
+  font: inherit;
+  font-weight: 400;
+  font-size: 15px;
+}
+
+.debug-result-go {
+  border: 0;
+  padding: 12px 2px;
+  font-size: 16px;
+  cursor: pointer;
+}
+
+.debug-result-error {
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: #ffe3e3;
+  color: #c92a2a;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.debug-result-form p {
+  text-align: center;
+}
+
 /* ==========================================================================
    S-005 / S-006 ポップアップ、計算中、紙ふぶき
    ========================================================================== */

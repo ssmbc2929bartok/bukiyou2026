@@ -596,7 +596,8 @@
     });
   }
 
-  function renderResult(result, payload) {
+  // preview：?debug&result の確認用の表示（回答がないので、送信データもリンクの記録もない）
+  function renderResult(result, payload, preview) {
     const type = result.type;
     const company = result.company;
 
@@ -616,7 +617,7 @@
     link.href = company.url || BKF.tradingCardUrl;
     link.onclick = function () {
       // 社長さん用では、企業集計の「ページを開いた回数」に数えないよう送らない
-      if (!SHACHO) BKF.api.sendClick({ sessionId: payload.sessionId, company: company.id, url: link.href });
+      if (!SHACHO && !preview) BKF.api.sendClick({ sessionId: payload.sessionId, company: company.id, url: link.href });
     };
 
     const reasons = $('result-reasons');
@@ -638,9 +639,20 @@
     });
     more.parentElement.hidden = more.children.length === 0;
 
+    // ?debug&result で出したあと「もういちど あそぶ」から遊んだときは、確認用のリンクを消す
+    if (!preview && $('debug-result-nav')) $('debug-result-nav').remove();
+
     const debug = $('debug');
     debug.hidden = !DEBUG;
-    if (DEBUG) {
+    if (DEBUG && preview) {
+      debug.textContent =
+        '?debug&result の確認用の表示（質問・ミニゲームの回答なし。データは送らない）\n' +
+        'u（タイプ＋企業から作った仮の値） = [' + result.vector.map(function (x) { return x.toFixed(2); }).join(', ') + ']\n' +
+        '1行目は選んだもの。2行目からは u との類似度の順\n\n企業\n' +
+        result.companyRanking.map(function (r) { return r.score.toFixed(3) + '  ' + r.item.short; }).join('\n') +
+        '\n\nタイプ\n' +
+        result.typeRanking.map(function (r) { return r.score.toFixed(3) + '  ' + U.plain(r.item.name); }).join('\n');
+    } else if (DEBUG) {
       debug.textContent =
         'u = [' + result.vector.map(function (x) { return x.toFixed(2); }).join(', ') + ']\n' +
         'ゲーム = [' + D.gameVector(state.games).map(function (x) { return x.toFixed(2); }).join(', ') + ']\n' +
@@ -789,7 +801,93 @@
       list.appendChild(li);
     });
     show('screen-debug-games');
+  } else if (DEBUG && params.has('result')) {
+    showResultPreview(params.get('type'), params.get('company'), params.has('pick'));
   }
+
+  /*
+   * 確認用：?debug&result で性格タイプと企業を選ぶ画面を出し、
+   * ?debug&result&type=タイプid&company=企業id で、その結果画面をすぐに出す（データは送らない）。
+   * &pick を付けると、その組み合わせを選んだ状態の選ぶ画面を出す。
+   * 回答がないので、回答者ベクトル u の代わりに、選んだタイプと企業のベクトル
+   * （判定と同じく平均を引いたもの）を長さ1にして足したものを使う。
+   *   ・「ここが にてるよ！」… この u と企業で、判定と同じ D.reasons を使う
+   *   ・ほかにも にている かいしゃ … この u との類似度の順（選んだ企業を1位に置き、その次の2社）
+   * 企業は、この回に出す企業（config.companyIds。空なら全社）から選ぶ。
+   */
+  function showResultPreview(typeId, companyId, pick) {
+    const types = BKF.types;
+    const type = types.filter(function (t) { return t.id === typeId; })[0];
+    const company = companies.filter(function (c) { return c.id === companyId; })[0];
+    if (pick) {
+      // 結果画面の「べつの けっかを えらぶ」から来たとき：いまの組み合わせを選んだ状態で出す
+      renderResultPicker(type, company, '');
+      return;
+    }
+    if (!type || !company) {
+      // URL に書いた id がないときは、その id を出す。片方だけ書いたときは、もう片方を選んでもらう
+      const bad = [];
+      if (typeId && !type) bad.push('性格タイプ「' + typeId + '」');
+      if (companyId && !company) bad.push('企業「' + companyId + '」');
+      const error = bad.length ? bad.join('・') + ' が見つかりません。選びなおしてください。'
+        : (typeId || companyId) ? (!type ? '性格タイプ' : '企業') + 'も選んでください。' : '';
+      renderResultPicker(type, company, error);
+      return;
+    }
+
+    function unit(v) {
+      const n = D.norm(v);
+      return n > 0 ? v.map(function (x) { return x / n; }) : v;
+    }
+    function targetOf(list, item) {
+      const centered = D.center(list.map(function (it) { return D.toVector(it.vector); }));
+      return centered[list.indexOf(item)];
+    }
+    // 選んだものを1位にし、ほかは u との類似度の順のまま
+    function first(ranking, item) {
+      return ranking.filter(function (r) { return r.item === item; })
+        .concat(ranking.filter(function (r) { return r.item !== item; }));
+    }
+    const companyTarget = targetOf(companies, company);
+    const u = unit(targetOf(types, type)).map(function (x, i) { return x + unit(companyTarget)[i]; });
+    const companyRanking = first(D.rank(u, companies), company);
+    const result = {
+      vector: u,
+      type: type,
+      typeRanking: first(D.rank(u, types), type),
+      company: company,
+      companyRanking: companyRanking,
+      reasons: D.reasons(u, companyTarget, BKF.config.reasonCount),
+      fallback: '',
+    };
+
+    // 結果画面の下に、確認用のリンクを出す
+    if (!$('debug-result-nav')) {
+      const nav = doc.createElement('div');
+      nav.className = 'debug-nav';
+      nav.id = 'debug-result-nav';
+      nav.appendChild(debugLink('べつの けっかを えらぶ', '&result&type=' + encodeURIComponent(type.id) + '&company=' + encodeURIComponent(company.id) + '&pick'));
+      nav.appendChild(debugLink('トップへ もどる', ''));
+      $('debug').before(nav);
+    }
+    renderResult(result, { sessionId: '' }, true);
+  }
+
+  // 性格タイプと企業を選ぶ画面（選べたものは はじめから選んでおく）
+  function renderResultPicker(type, company, error) {
+    $('debug-result-type').innerHTML = BKF.types.map(function (t) {
+      return '<option value="' + U.escapeHtml(t.id) + '"' + (t === type ? ' selected' : '') + '>' +
+        t.emoji + ' ' + U.escapeHtml(U.plain(t.name)) + '（' + U.escapeHtml(t.id) + '）</option>';
+    }).join('');
+    $('debug-result-company').innerHTML = companies.map(function (c) {
+      return '<option value="' + U.escapeHtml(c.id) + '"' + (c === company ? ' selected' : '') + '>' +
+        c.icon + ' ' + U.escapeHtml(c.short) + '（' + U.escapeHtml(c.id) + '）</option>';
+    }).join('');
+    $('debug-result-error').textContent = error || '';
+    $('debug-result-error').hidden = !error;
+    show('screen-debug-result');
+  }
+
   // トップ画面からも一覧へ行けるようにする
   if (DEBUG) $('top-debug').hidden = false;
 })(window);

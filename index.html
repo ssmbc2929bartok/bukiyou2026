@@ -62,7 +62,7 @@
           <p><a href="privacy.html">プライバシーポリシー</a></p>
         </div>
         <p class="app-version" data-version></p>
-        <p class="top-debug" id="top-debug" hidden><a href="?debug&amp;games">ミニゲームを えらんで あそぶ（デバッグ）</a></p>
+        <p class="top-debug" id="top-debug" hidden><a href="?debug&amp;games">ミニゲームを えらんで あそぶ（デバッグ）</a><br><a href="?debug&amp;result">けっか画面を えらんで 見る（デバッグ）</a></p>
       </div>
     </section>
 
@@ -74,6 +74,25 @@
         <ul class="debug-game-list" id="debug-game-list"></ul>
         <p><a class="debug-link" href="?debug">トップへ もどる</a></p>
       </div>
+    </section>
+
+    <!-- ?debug&result：性格タイプと企業を えらんで、結果画面（S-004）を すぐ見る（確認用。データは送らない） -->
+    <section id="screen-debug-result" class="screen" data-bg="sky" hidden aria-labelledby="debug-result-title">
+      <form class="survey debug-games debug-result-form" id="debug-result-form" action="" method="get">
+        <h1 id="debug-result-title">けっか画面を えらぶ（デバッグ）</h1>
+        <p class="debug-games-note">性格タイプと企業を選ぶと、質問とミニゲームに答えずに、その結果画面を出します。<br>結果は送りません。</p>
+        <p class="debug-result-error" id="debug-result-error" hidden></p>
+        <input type="hidden" name="debug" value="">
+        <input type="hidden" name="result" value="">
+        <label class="debug-result-field">性格タイプ
+          <select name="type" id="debug-result-type"></select>
+        </label>
+        <label class="debug-result-field">企業
+          <select name="company" id="debug-result-company"></select>
+        </label>
+        <button type="submit" class="debug-tier debug-result-go">けっかを 見る</button>
+        <p><a class="debug-link" href="?debug">トップへ もどる</a></p>
+      </form>
     </section>
 
     <!-- はじめる まえの説明（v2.5.3）：しつもんの数・ミニゲームの場所・ルールの説明。中身は js/app.js の renderGuide -->
