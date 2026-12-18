@@ -9,6 +9,15 @@ GitHub Pages でそのまま公開できる（main に push すると `.github/w
 
 ミニゲームの仕様は [docs/games.md](docs/games.md) にまとめてある。
 
+`docs/` にある文書
+
+| ファイル | 中身 |
+|---|---|
+| [docs/games.md](docs/games.md) | ミニゲームの仕様書。いまアプリで動いている内容 |
+| [docs/plan-game-weights.md](docs/plan-game-weights.md) | ミニゲームの重みの見直し（予定）。まだアプリには入っていない |
+
+`plan-` で始まるファイルは、決めたけれど まだ入れていない変更。入れたら中身を仕様書に移して消す。
+
 ## バージョンと変更履歴
 
 いまの版の番号は `js/config.js` の `appVersion`。  
@@ -96,6 +105,7 @@ css/style.css           見た目
 css/games.css           ミニゲームの見た目
 assets/img/             ロボット（いらすとや）・大学の建物の絵
 docs/games.md           ミニゲームの仕様書
+docs/plan-game-weights.md  ミニゲームの重みの見直し（予定。まだ入れていない）
 js/config.js            開催回ごとの設定・実験の条件 ← 開催のたびに見る
 js/data/axes.js         性格の12軸
 js/data/questions.js    質問と選択肢（questions_kanji_g3.txt から。出すのは10問）
